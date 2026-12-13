@@ -53,7 +53,7 @@
   </style>
 </head>
 <body>
-  <h1>В разработке</h1>
+  <h1>Create for @morningStarHelperBot</h1>
 
   <button id="open" type="button">💡 Что добавить в бота?</button>
 
@@ -76,16 +76,40 @@
       if (form.classList.contains("open")) text.focus();
     });
 
-    document.getElementById("send").addEventListener("click", function () {
+    var BOT = "morningStarHelperBot";
+    var sendBtn = document.getElementById("send");
+
+    function viaChat() {
+      // запасной путь: открываем чат с ботом, он сам попросит написать идею
+      var link = "https://t.me/" + BOT + "?start=idea";
+      if (tg && tg.openTelegramLink) { tg.openTelegramLink(link); tg.close(); }
+      else { window.location.href = link; }
+    }
+
+    sendBtn.addEventListener("click", function () {
       var value = text.value.trim();
       if (!value) { msg.textContent = "Сначала напиши идею."; return; }
-      if (!tg || !tg.initData) {
-        msg.textContent = "Открой приложение из Telegram, кнопкой в боте.";
+
+      var launchedByKeyboard = tg && tg.initData && !(tg.initDataUnsafe && tg.initDataUnsafe.query_id);
+      if (!launchedByKeyboard) {
+        // sendData тут не сработает, поэтому ведём в чат с ботом
+        msg.textContent = "Открываю чат с ботом, напиши идею там.";
+        setTimeout(viaChat, 700);
         return;
       }
-      this.disabled = true;
-      // sendData закрывает приложение, бот получает идею и подтверждает в чате
-      tg.sendData(JSON.stringify({ type: "idea", text: value }));
+
+      sendBtn.disabled = true;
+      msg.textContent = "Отправляю…";
+      try {
+        tg.sendData(JSON.stringify({ type: "idea", text: value }));
+      } catch (e) {
+        msg.textContent = "Не получилось отправить, попробуй ещё раз.";
+      }
+      // если приложение не закрылось, кнопка не должна зависнуть
+      setTimeout(function () {
+        sendBtn.disabled = false;
+        if (msg.textContent === "Отправляю…") msg.textContent = "Не получилось отправить, попробуй ещё раз.";
+      }, 4000);
     });
   </script>
 </body>
